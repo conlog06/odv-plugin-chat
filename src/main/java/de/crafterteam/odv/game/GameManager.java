@@ -75,6 +75,8 @@ public class GameManager {
     private boolean firstBlood;
     private int finaleTask = -1;
     private final Map<UUID, Integer> kills = new HashMap<>();
+    /** Reihenfolge des Ausscheidens – für die Platzierung im Turnier-System */
+    private final List<UUID> eliminationOrder = new ArrayList<>();
     private final Map<UUID, Location> deathLocations = new HashMap<>();
     private final Map<UUID, Integer> disconnected = new HashMap<>();
     private final Map<UUID, Location> returnLocations = new HashMap<>();
@@ -453,6 +455,8 @@ public class GameManager {
 
     public void eliminate(UUID id, Player killer, Location where, String reason) {
         if (!alive.remove(id)) return;
+        eliminationOrder.remove(id);
+        eliminationOrder.add(id);
         Player dead = Bukkit.getPlayer(id);
         if (dead != null) {
             ItemStack[] c = dead.getInventory().getContents();
@@ -713,6 +717,28 @@ public class GameManager {
         }
     }
 
+    /** Turnier-System: Sieger Platz 1, danach in umgekehrter Reihenfolge des Ausscheidens; Kills pro Spieler. */
+    private void reportToTurnier(MTeam winner) {
+        if (testRound || !de.crafterteam.odv.util.TurnierHook.active()) return;
+        List<MTeam> ranked = new ArrayList<>();
+        for (MTeam t : plugin.teams().getTeams()) if (t != winner && !t.getMembers().isEmpty()) ranked.add(t);
+        ranked.sort((a, b) -> Integer.compare(lastOut(b), lastOut(a)));
+        if (winner != null) ranked.add(0, winner);
+        de.crafterteam.odv.util.TurnierHook.Result report = de.crafterteam.odv.util.TurnierHook.result("meetup");
+        for (int i = 0; i < ranked.size(); i++)
+            for (UUID u : ranked.get(i).getMembers()) report.add(u, plugin.stats().name(u), i + 1, kills.getOrDefault(u, 0), 0);
+        report.send();
+    }
+
+    private int lastOut(MTeam team) {
+        int last = -1;
+        for (UUID u : team.getMembers()) {
+            int i = eliminationOrder.indexOf(u);
+            last = Math.max(last, i < 0 ? Integer.MAX_VALUE : i);
+        }
+        return last;
+    }
+
     private void endGame(MTeam winner) {
         state = GameState.ENDING;
         finishing = false;
@@ -730,6 +756,7 @@ public class GameManager {
             p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
         }
         plugin.features().onRoundEnd(winner);
+        reportToTurnier(winner);
         plugin.discord().roundResult(winner, title, topKillers(3), elapsed);
         if (winner != null) {
             new BukkitRunnable() {
@@ -780,6 +807,7 @@ public class GameManager {
         plugin.events().reset();
         alive.clear();
         kills.clear();
+        eliminationOrder.clear();
         deathLocations.clear();
         disconnected.clear();
         returnLocations.clear();
