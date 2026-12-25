@@ -105,9 +105,12 @@ public final class Scope {
     // ---------------------------------------------------------------- Events
 
     /** Gehört dieses Event zu Meetup? */
-    private static boolean allows(Event e) {
+    private static boolean allows(Listener listener, Event e) {
         if (e instanceof AsyncPlayerPreLoginEvent) return true;   // Banns gelten für den ganzen Server
         if (e instanceof PlayerJoinEvent) return false;           // beigetreten wird mit /odv join
+        // Einrichtung: die Meetup-Menüs (/odv, Setup, Host) und der Auswahlstab funktionieren auch ohne Beitritt
+        if (e instanceof InventoryEvent ie && ownMenu(ie)) return true;
+        if (listener instanceof de.crafterteam.odv.schematic.Wand && e instanceof org.bukkit.event.player.PlayerInteractEvent) return true;
         Player p = subject(e);
         if (p != null) return members.contains(p.getUniqueId());
         if (e instanceof EntityEvent ee) return ownWorld(ee.getEntity().getWorld());
@@ -115,6 +118,12 @@ public final class Scope {
         if (e instanceof WorldEvent we) return ownWorld(we.getWorld());
         if (e instanceof VehicleEvent ve) return ownWorld(ve.getVehicle().getWorld());
         return false;
+    }
+
+    /** Ist das geöffnete Menü eines von Meetup? */
+    private static boolean ownMenu(InventoryEvent e) {
+        org.bukkit.inventory.InventoryHolder holder = e.getView().getTopInventory().getHolder();
+        return holder != null && holder.getClass().getClassLoader() == Scope.class.getClassLoader();
     }
 
     private static Player subject(Event e) {
@@ -150,7 +159,7 @@ public final class Scope {
                 m.setAccessible(true);
                 handlers.add(new Handler(listener, m, eh.priority(), type));
                 EventExecutor executor = (l, event) -> {
-                    if (!type.isInstance(event) || !allows(event)) return;
+                    if (!type.isInstance(event) || !allows(l, event)) return;
                     invoke(l, m, event);
                 };
                 Bukkit.getPluginManager().registerEvent(type, listener, eh.priority(), executor, owner, eh.ignoreCancelled());
