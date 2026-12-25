@@ -297,7 +297,7 @@ public class Heatmap {
         map.setItemMeta(meta);
         savePng(img);
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            for (Player p : Bukkit.getOnlinePlayers()) p.getInventory().setItem(6, map.clone());
+            for (Player p : de.crafterteam.odv.util.Scope.players()) p.getInventory().setItem(6, map.clone());
             plugin.game().broadcast("§6§lKampf-Heatmap §7liegt in deinem Inventar." + (spots.isEmpty() ? "" : " §7Hotspot: " + spots.get(0)));
         }, delayTicks);
     }

@@ -196,7 +196,7 @@ public class AdminCommands implements TabExecutor, Listener {
 
     public void toggleVanish(Player p) {
         if (vanished.remove(p.getUniqueId())) {
-            for (Player o : Bukkit.getOnlinePlayers()) o.showPlayer(plugin, p);
+            for (Player o : de.crafterteam.odv.util.Scope.players()) o.showPlayer(plugin, p);
             tell(p, "§7Vanish: §caus §8– du bist wieder sichtbar.");
         } else {
             if (plugin.game().isPlaying(p)) {
@@ -204,7 +204,7 @@ public class AdminCommands implements TabExecutor, Listener {
                 return;
             }
             vanished.add(p.getUniqueId());
-            for (Player o : Bukkit.getOnlinePlayers()) if (!o.equals(p) && !o.hasPermission("odv.staff")) o.hidePlayer(plugin, p);
+            for (Player o : de.crafterteam.odv.util.Scope.players()) if (!o.equals(p) && !o.hasPermission("odv.staff")) o.hidePlayer(plugin, p);
             plugin.teams().leave(p.getUniqueId());
             tell(p, "§7Vanish: §aan §8– nur das Team sieht dich, du spielst nicht mit.");
         }
@@ -303,7 +303,7 @@ public class AdminCommands implements TabExecutor, Listener {
             return o;
         }
         if (c.equals("gamemode") && args.length == 1) o.addAll(List.of("0", "1", "2", "3", "survival", "creative", "adventure", "spectator"));
-        else if (!c.equals("speed") && !c.equals("vanish") && !c.equals("i")) Bukkit.getOnlinePlayers().forEach(p -> o.add(p.getName()));
+        else if (!c.equals("speed") && !c.equals("vanish") && !c.equals("i")) de.crafterteam.odv.util.Scope.players().forEach(p -> o.add(p.getName()));
         o.removeIf(x -> !x.toLowerCase(Locale.ROOT).startsWith(last));
         return o;
     }

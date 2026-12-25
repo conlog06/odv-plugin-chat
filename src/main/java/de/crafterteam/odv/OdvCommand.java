@@ -292,7 +292,7 @@ public class OdvCommand implements TabExecutor {
                     tell(sender, "§e/odv announce <Text> §7– Chat + Discord");
                 } else {
                     String text = String.join(" ", java.util.Arrays.copyOfRange(args, 1, args.length));
-                    for (Player o : Bukkit.getOnlinePlayers()) {
+                    for (Player o : de.crafterteam.odv.util.Scope.players()) {
                         Txt.title(o, "§6§lAnkündigung", "§f" + text);
                     }
                     plugin.game().broadcast("§6§lAnkündigung: §f" + text);
@@ -572,7 +572,7 @@ public class OdvCommand implements TabExecutor {
                     return;
                 }
                 plugin.ranks().load();
-                for (Player o : Bukkit.getOnlinePlayers()) {
+                for (Player o : de.crafterteam.odv.util.Scope.players()) {
                     plugin.ranks().apply(o);
                     plugin.game().onRankChanged(o);
                 }
@@ -593,7 +593,7 @@ public class OdvCommand implements TabExecutor {
     public void staffChat(CommandSender from, String msg) {
         String name = from instanceof Player p ? plugin.ranks().of(p).prefix() + p.getName() : "§4Konsole";
         var out = Txt.c("§8[§c§lStaff§8] " + name + " §8» §f").append(net.kyori.adventure.text.Component.text(msg));
-        for (Player o : Bukkit.getOnlinePlayers()) if (plugin.ranks().isStaff(o)) o.sendMessage(out);
+        for (Player o : de.crafterteam.odv.util.Scope.players()) if (plugin.ranks().isStaff(o)) o.sendMessage(out);
         plugin.getLogger().info("[Staff] " + Txt.ascii(name) + ": " + msg);
     }
 
@@ -708,10 +708,10 @@ public class OdvCommand implements TabExecutor {
             }
         } else if (c.equals("rank")) {
             if (args.length == 1) o.addAll(List.of("info", "list", "set", "remove", "reload"));
-            else if (args.length == 2) Bukkit.getOnlinePlayers().forEach(pl -> o.add(pl.getName()));
+            else if (args.length == 2) de.crafterteam.odv.util.Scope.players().forEach(pl -> o.add(pl.getName()));
             else if (args.length == 3 && args[0].equalsIgnoreCase("set")) o.addAll(plugin.ranks().all().keySet());
         } else if (c.equals("mute") || c.equals("unmute")) {
-            if (args.length == 1) Bukkit.getOnlinePlayers().forEach(pl -> o.add(pl.getName()));
+            if (args.length == 1) de.crafterteam.odv.util.Scope.players().forEach(pl -> o.add(pl.getName()));
         } else if (c.equals("odv")) {
             if (args.length == 1) {
                 o.addAll(List.of("help", "teams", "join", "leave", "spec", "bet", "stats", "top"));
@@ -726,7 +726,7 @@ public class OdvCommand implements TabExecutor {
                     case "spawns" -> o.addAll(List.of("build", "tp", "clear", "undo"));
                     case "top" -> o.addAll(List.of("kills", "wetten", "practice"));
                     case "antixray" -> o.add("paper");
-                    case "stats", "xray" -> Bukkit.getOnlinePlayers().forEach(pl -> o.add(pl.getName()));
+                    case "stats", "xray" -> de.crafterteam.odv.util.Scope.players().forEach(pl -> o.add(pl.getName()));
                     default -> {
                     }
                 }

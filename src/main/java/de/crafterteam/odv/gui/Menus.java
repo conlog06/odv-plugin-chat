@@ -134,7 +134,7 @@ public class Menus implements InventoryHolder {
     }
 
     public static void refreshAllTeams(OdvPlugin plugin) {
-        for (Player o : Bukkit.getOnlinePlayers()) {
+        for (Player o : de.crafterteam.odv.util.Scope.players()) {
             if (o.getOpenInventory().getTopInventory().getHolder() instanceof Menus m && m.kind == Kind.TEAMS) {
                 m.renderTeams(m.inv.getSize() / 9);
             }

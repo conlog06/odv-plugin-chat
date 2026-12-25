@@ -443,7 +443,7 @@ public class FeatureManager implements Listener {
 
     private List<Player> spectators() {
         List<Player> l = new ArrayList<>();
-        for (Player p : Bukkit.getOnlinePlayers()) if (!plugin.game().isAlive(p)) l.add(p);
+        for (Player p : de.crafterteam.odv.util.Scope.players()) if (!plugin.game().isAlive(p)) l.add(p);
         return l;
     }
 

@@ -137,7 +137,7 @@ public class SpectatorManager implements Listener {
         p.setFlySpeed(0.1f);
         p.removePotionEffect(PotionEffectType.NIGHT_VISION);
         resetView(p);
-        if (!plugin.admin().isVanished(p)) for (Player o : Bukkit.getOnlinePlayers()) if (!o.equals(p)) o.showPlayer(plugin, p);
+        if (!plugin.admin().isVanished(p)) for (Player o : de.crafterteam.odv.util.Scope.players()) if (!o.equals(p)) o.showPlayer(plugin, p);
         // er selbst soll andere Zuschauer wieder nicht sehen
         for (UUID u : specs) {
             Player sp = Bukkit.getPlayer(u);
@@ -153,14 +153,14 @@ public class SpectatorManager implements Listener {
         }
         specs.clear();
         noclip.clear();
-        for (Player a : Bukkit.getOnlinePlayers())
-            for (Player b : Bukkit.getOnlinePlayers()) if (!a.equals(b) && !a.canSee(b) && !plugin.admin().isVanished(b)) a.showPlayer(plugin, b);
+        for (Player a : de.crafterteam.odv.util.Scope.players())
+            for (Player b : de.crafterteam.odv.util.Scope.players()) if (!a.equals(b) && !a.canSee(b) && !plugin.admin().isVanished(b)) a.showPlayer(plugin, b);
         lastFight = null;
     }
 
     /** Wer sieht wen: Lebende sehen keine Zuschauer, Zuschauer sehen Zuschauer nur mit Option. */
     private void updateVisibility(Player spec) {
-        for (Player o : Bukkit.getOnlinePlayers()) {
+        for (Player o : de.crafterteam.odv.util.Scope.players()) {
             if (o.equals(spec)) continue;
             boolean oSpec = specs.contains(o.getUniqueId());
             if (oSpec && showSpecs.contains(o.getUniqueId())) o.showPlayer(plugin, spec);

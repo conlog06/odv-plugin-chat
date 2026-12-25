@@ -91,7 +91,7 @@ public class GameListener implements Listener {
         // Rang wird asynchron geladen -> Nachricht kurz danach mit richtigem Prefix
         if (game().getState().isLobby()) {
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                if (p.isOnline()) Bukkit.broadcast(Txt.c("§8[§a+§8] " + plugin.ranks().of(p).prefix() + p.getName()));
+                if (p.isOnline()) de.crafterteam.odv.util.Scope.broadcast(Txt.c("§8[§a+§8] " + plugin.ranks().of(p).prefix() + p.getName()));
             }, 10L);
         }
     }

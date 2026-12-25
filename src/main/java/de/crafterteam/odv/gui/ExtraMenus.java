@@ -204,7 +204,7 @@ public final class ExtraMenus {
 
     /** Geordnete Übersicht aller Spieler: Lebende/Teilnehmer nach Team, dann Tote, Zuschauer, Mods. */
     public static void players(OdvPlugin plugin, Player viewer, int page) {
-        List<Player> list = new ArrayList<>(Bukkit.getOnlinePlayers());
+        List<Player> list = new ArrayList<>(de.crafterteam.odv.util.Scope.players());
         list.sort(Comparator.<Player>comparingInt(t -> group(plugin, t)).thenComparingInt(t -> {
             MTeam tm = plugin.teams().getTeam(t);
             return tm == null ? 999 : tm.getNumber();
