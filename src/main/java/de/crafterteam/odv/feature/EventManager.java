@@ -262,7 +262,7 @@ public class EventManager {
         var tm = Bukkit.getServerTickManager();
         oldTickRate = tm.getTickRate();
         tm.setTickRate(4f);
-        for (Player p : Bukkit.getOnlinePlayers()) {
+        for (Player p : de.crafterteam.odv.util.Scope.players()) {
             Txt.title(p, "§6§lF I N A L E", "§7...");
             p.playSound(p.getLocation(), Sound.ENTITY_WARDEN_SONIC_BOOM, 1f, 0.5f);
         }

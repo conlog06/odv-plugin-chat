@@ -1,5 +1,19 @@
 # ODVMeetup 3.6 – ODV & Meetup für Paper 26.3
 
+## Gemeinsamer Server mit dem Turnier-Plugin (ab 3.7.0)
+
+Läuft auf demselben Server das Turnier-Plugin als Host mit `shared-server: true`, steuert Meetup nicht mehr den ganzen
+Server, sondern nur noch seine **Mitglieder** und seine Arena-Welten:
+
+- Beitreten mit `/odv join`, verlassen mit `/odv leave` (zurück in die Turnier-Lobby). Das Turnier schickt die Teilnehmer
+  per `odv join` ins Spiel; die Runde startet von selbst, 20 Sekunden nachdem mindestens zwei Turnier-Teilnehmer da sind.
+- Schutz, Kampf, Szenarien, Scoreboard, Tab-Liste und Chat-Format gelten nur für Mitglieder.
+- Nach der Runde kommen alle zurück in die Turnier-Lobby; der Server wird **nicht** neu gestartet (`match.stop-server-on-end` gilt dort nicht).
+- Die MySQL-Zugangsdaten kommen aus der Turnier-Config, wenn dort `storage.type: mysql` steht.
+- Die Moderations- und Admin-Befehle (`/ban`, `/kick`, `/gamemode`, `/tp` …) gelten weiter für den ganzen Server.
+
+Auf einem eigenen Meetup-Server ändert sich nichts.
+
 ## ⬇️ Download
 **[ODVMeetup-3.6.0.jar (Paper 26.3)](https://github.com/conlog06/odv-plugin-chat/releases/latest/download/ODVMeetup-3.6.0.jar)**
 · alle Versionen unter [Releases](https://github.com/conlog06/odv-plugin-chat/releases)

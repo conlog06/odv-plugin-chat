@@ -141,7 +141,7 @@ public class GameManager {
 
     public List<Player> candidates() {
         List<Player> list = new ArrayList<>();
-        for (Player p : Bukkit.getOnlinePlayers()) {
+        for (Player p : de.crafterteam.odv.util.Scope.players()) {
             if (p.hasPermission("odv.play") && !optedOut.contains(p.getUniqueId()) && !plugin.admin().isVanished(p)) list.add(p);
         }
         return list;
@@ -151,6 +151,33 @@ public class GameManager {
         List<MTeam> l = new ArrayList<>();
         for (MTeam t : plugin.teams().getTeams()) for (UUID u : t.getMembers()) if (alive.contains(u)) { l.add(t); break; }
         return l;
+    }
+
+    private int turnierWait;
+
+    /**
+     * Gemeinsamer Server: Ein Turnierspiel startet von selbst, sobald mindestens zwei Turnier-Teilnehmer beigetreten
+     * sind – nach 20 Sekunden Wartezeit, damit alle ankommen.
+     */
+    private boolean turnierReady() {
+        if (!de.crafterteam.odv.util.Scope.shared() || !arena().isReady() || !de.crafterteam.odv.util.TurnierHook.active()) {
+            turnierWait = 0;
+            return false;
+        }
+        int joined = 0;
+        for (Player p : candidates()) if (de.crafterteam.odv.util.TurnierHook.tournamentPlayer(p.getUniqueId())) joined++;
+        if (joined < 2) {
+            turnierWait = 0;
+            return false;
+        }
+        if (++turnierWait < 20) return false;
+        turnierWait = 0;
+        return true;
+    }
+
+    /** Gemeinsamer Server: Anzeigen entfernen, wenn ein Spieler Meetup verlässt. */
+    public void releaseDisplay(Player p) {
+        p.hideBossBar(bar);
     }
 
     public void startTicker() {
@@ -170,6 +197,7 @@ public class GameManager {
         switch (state) {
             case LOBBY -> {
                 if (s().autoStart && arena().isReady() && candidates().size() >= Math.max(2, s().minPlayers)) beginCountdown(s().countdown, false);
+                else if (turnierReady()) beginCountdown(s().countdown, true);
             }
             case STARTING -> {
                 int c = candidates().size();
@@ -184,14 +212,14 @@ public class GameManager {
                 if (countdown == 60 || countdown == 30 || countdown == 15 || countdown == 10 || (countdown <= 5 && countdown > 0)) {
                     broadcast("§7Die Runde startet in §e" + countdown + " §7Sekunde" + (countdown == 1 ? "" : "n") + ".");
                     sound(Sound.BLOCK_NOTE_BLOCK_PLING, 1f);
-                    if (countdown <= 5) for (Player p : Bukkit.getOnlinePlayers()) Txt.title(p, "§e" + countdown, s().mode.title);
+                    if (countdown <= 5) for (Player p : de.crafterteam.odv.util.Scope.players()) Txt.title(p, "§e" + countdown, s().mode.title);
                 }
                 if (countdown <= 0) startGame();
                 else countdown--;
             }
             case FREEZE -> {
                 if (phase > 0) {
-                    for (Player p : Bukkit.getOnlinePlayers()) Txt.title(p, "§e" + phase, "§7Gleich geht's los...");
+                    for (Player p : de.crafterteam.odv.util.Scope.players()) Txt.title(p, "§e" + phase, "§7Gleich geht's los...");
                     sound(Sound.BLOCK_NOTE_BLOCK_HAT, 1f);
                     phase--;
                 } else release();
@@ -206,7 +234,7 @@ public class GameManager {
                 if (phase <= 0) {
                     state = GameState.RUNNING;
                     broadcast("§c§lDie Schutzzeit ist vorbei – PvP ist aktiv!");
-                    for (Player p : Bukkit.getOnlinePlayers()) Txt.title(p, "§c§lPvP", "§7ist jetzt aktiv");
+                    for (Player p : de.crafterteam.odv.util.Scope.players()) Txt.title(p, "§c§lPvP", "§7ist jetzt aktiv");
                     sound(Sound.ENTITY_ENDER_DRAGON_GROWL, 0.8f);
                 }
                 tickRunning();
@@ -423,7 +451,7 @@ public class GameManager {
             resetToLobby();
             return;
         }
-        for (Player p : Bukkit.getOnlinePlayers()) if (!alive.contains(p.getUniqueId())) toSpectator(p, null);
+        for (Player p : de.crafterteam.odv.util.Scope.players()) if (!alive.contains(p.getUniqueId())) toSpectator(p, null);
         plugin.scenarios().onRoundStart();
         plugin.features().onRoundStart();
         plugin.antiXray().reset();
@@ -439,7 +467,7 @@ public class GameManager {
 
     private void release() {
         plugin.holograms().remove("spawns");
-        for (Player p : Bukkit.getOnlinePlayers()) Txt.title(p, "§a§lLos!", s().grace > 0 ? "§7Schutzzeit: §e" + Txt.time(s().grace) : "§cPvP ist aktiv");
+        for (Player p : de.crafterteam.odv.util.Scope.players()) Txt.title(p, "§a§lLos!", s().grace > 0 ? "§7Schutzzeit: §e" + Txt.time(s().grace) : "§cPvP ist aktiv");
         sound(Sound.ENTITY_PLAYER_LEVELUP, 1f);
         if (s().grace > 0) {
             state = GameState.PROTECTION;
@@ -751,7 +779,7 @@ public class GameManager {
         List<Map.Entry<UUID, Integer>> top = topKillers(3);
         for (int i = 0; i < top.size(); i++) broadcast("§e#" + (i + 1) + " §f" + plugin.stats().name(top.get(i).getKey()) + " §8- §c" + top.get(i).getValue() + " Kills");
         broadcast("§8§m                                        ");
-        for (Player p : Bukkit.getOnlinePlayers()) {
+        for (Player p : de.crafterteam.odv.util.Scope.players()) {
             Txt.title(p, title, "§7GG!");
             p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
         }
@@ -777,13 +805,18 @@ public class GameManager {
         }
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (state != GameState.ENDING) return;
-            if (s().stopOnEnd) {
+            if (s().stopOnEnd && !de.crafterteam.odv.util.Scope.shared()) {
                 plugin.stats().flush(true);
-                for (Player p : Bukkit.getOnlinePlayers()) p.kick(Txt.c("§bDie Runde ist vorbei!\n§7Der Server startet neu – bis gleich."));
+                for (Player p : de.crafterteam.odv.util.Scope.players()) p.kick(Txt.c("§bDie Runde ist vorbei!\n§7Der Server startet neu – bis gleich."));
                 Bukkit.shutdown();
             } else {
                 resetToLobby();
-                broadcast("§bNeue Lobby bereit.");
+                if (de.crafterteam.odv.util.Scope.shared()) {
+                    // gemeinsamer Server: nach der Runde alle zurück in die Turnier-Lobby
+                    de.crafterteam.odv.util.Scope.leaveAll();
+                } else {
+                    broadcast("§bNeue Lobby bereit.");
+                }
             }
         }, s().endDelay * 20L);
     }
@@ -827,7 +860,7 @@ public class GameManager {
             }
         }
         plugin.spectators().clear();
-        for (Player p : Bukkit.getOnlinePlayers()) toLobby(p);
+        for (Player p : de.crafterteam.odv.util.Scope.players()) toLobby(p);
         plugin.punish().clearCombat();
         if (s().worldReset == de.crafterteam.odv.Settings.WorldReset.LIVE && arena().isDirty()) {
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
@@ -1000,7 +1033,7 @@ public class GameManager {
     /** Lobby-Items neu verteilen (z. B. wenn Practice an/aus geht). */
     public void resetToLobbyItems() {
         if (!state.isLobby()) return;
-        for (Player p : Bukkit.getOnlinePlayers()) if (!plugin.practice().isIn(p)) giveLobbyItems(p);
+        for (Player p : de.crafterteam.odv.util.Scope.players()) if (!plugin.practice().isIn(p)) giveLobbyItems(p);
     }
 
     public void resetPlayer(Player p, GameMode mode) {
@@ -1034,15 +1067,15 @@ public class GameManager {
     }
 
     public void broadcast(String msg) {
-        Bukkit.broadcast(Txt.c(s().prefix + msg));
+        de.crafterteam.odv.util.Scope.broadcast(Txt.c(s().prefix + msg));
     }
 
     public void sound(Sound sound, float pitch) {
-        for (Player p : Bukkit.getOnlinePlayers()) p.playSound(p.getLocation(), sound, 1f, pitch);
+        for (Player p : de.crafterteam.odv.util.Scope.players()) p.playSound(p.getLocation(), sound, 1f, pitch);
     }
 
     private void setLevels(int level) {
-        if (state.isLobby()) for (Player p : Bukkit.getOnlinePlayers()) if (!plugin.practice().isIn(p)) p.setLevel(level);
+        if (state.isLobby()) for (Player p : de.crafterteam.odv.util.Scope.players()) if (!plugin.practice().isIn(p)) p.setLevel(level);
     }
 
     // ===================================================================== Hologramme
@@ -1079,7 +1112,7 @@ public class GameManager {
         World w = arena().getWorld();
         int border = w == null ? s().borderInitial : (int) w.getWorldBorder().getSize();
         String time = Txt.time(elapsed);
-        var online = Bukkit.getOnlinePlayers();
+        var online = de.crafterteam.odv.util.Scope.players();
 
         // ---------------- Bossbar (nur bei Zustandswechsel ein-/ausblenden)
         if (state == GameState.STARTING) bar(("§7Start in §a" + countdown + "s"), countdown / (float) Math.max(1, s().countdown), BossBar.Color.GREEN);
@@ -1301,7 +1334,7 @@ public class GameManager {
         Location c = arena().getCenter();
         if (radius <= 0 || c == null) return;
         double r2 = (double) radius * radius;
-        for (Player p : Bukkit.getOnlinePlayers()) {
+        for (Player p : de.crafterteam.odv.util.Scope.players()) {
             if ((p.getGameMode() != GameMode.SPECTATOR && !plugin.spectators().isSpec(p)) || p.hasPermission("odv.staff") || alive.contains(p.getUniqueId())) continue;
             Location l = p.getLocation();
             boolean outside = !l.getWorld().equals(c.getWorld());
@@ -1324,6 +1357,6 @@ public class GameManager {
     }
 
     public void shutdown() {
-        for (Player p : Bukkit.getOnlinePlayers()) p.hideBossBar(bar);
+        for (Player p : de.crafterteam.odv.util.Scope.players()) p.hideBossBar(bar);
     }
 }

@@ -95,7 +95,7 @@ public class AntiXray implements Listener {
                         + " Stein §8(§e" + (int) perVein + " Stein/Ader§8) §8[§eansehen§8]")
                 .clickEvent(ClickEvent.runCommand("/odv xray " + p.getName()))
                 .hoverEvent(HoverEvent.showText(Txt.c("§7Dias: §b" + d.diamonds + "\n§7Debris: §6" + d.debris + "\n§7Gold: §e" + d.gold)));
-        for (Player a : Bukkit.getOnlinePlayers()) if (a.hasPermission("odv.admin")) a.sendMessage(msg);
+        for (Player a : de.crafterteam.odv.util.Scope.players()) if (a.hasPermission("odv.admin")) a.sendMessage(msg);
         plugin.getLogger().warning("[Anti-Xray] " + p.getName() + ": " + d.veins + " Adern / " + d.stone + " Stein");
     }
 

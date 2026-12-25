@@ -85,7 +85,7 @@ public class CombatManager implements Listener {
     }
 
     public void prepareAll() {
-        for (Player p : Bukkit.getOnlinePlayers()) prepare(p);
+        for (Player p : de.crafterteam.odv.util.Scope.players()) prepare(p);
     }
 
     /** Schwert-Blocken wie in 1.8 (Rechtsklick hält das Schwert vor sich, −50 % Schaden). */

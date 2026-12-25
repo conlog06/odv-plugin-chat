@@ -97,7 +97,7 @@ public class Stats {
             }
         }
         importYaml();
-        for (Player p : Bukkit.getOnlinePlayers()) load(p);
+        for (Player p : de.crafterteam.odv.util.Scope.players()) load(p);
         Bukkit.getScheduler().runTaskTimer(plugin, () -> flush(false), 600L, 600L);
     }
 

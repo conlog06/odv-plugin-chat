@@ -243,7 +243,7 @@ public class ScenarioGui implements InventoryHolder {
 
     /** Alle offenen Abstimmungs-/Szenario-Menüs aktualisieren (Live-Stimmen). */
     private void refreshVoteMenus() {
-        for (Player o : Bukkit.getOnlinePlayers()) {
+        for (Player o : de.crafterteam.odv.util.Scope.players()) {
             if (o.getOpenInventory().getTopInventory().getHolder(false) instanceof ScenarioGui g) g.render(o);
         }
     }

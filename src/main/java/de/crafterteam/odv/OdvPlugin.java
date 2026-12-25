@@ -54,6 +54,8 @@ public class OdvPlugin extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        // gemeinsamer Server: MySQL-Zugangsdaten aus der Turnier-Config übernehmen (stehen dann nur an einer Stelle)
+        if (de.crafterteam.odv.util.TurnierHook.mysql(getConfig(), "storage.mysql")) getConfig().set("storage.type", "MYSQL");
         settings = new Settings(this);
         settings.load();
         items = new Items(this);
@@ -88,7 +90,8 @@ public class OdvPlugin extends JavaPlugin {
         for (String c : new String[]{"odv", "team", "practice", "szenarios", "backpack", "ping", "coords", "mod", "spec", "lb", "teamliste", "changelog", "rank", "sc", "mute", "unmute"}) {
             var pc = getCommand(c);
             if (pc != null) {
-                pc.setExecutor(command);
+                // gemeinsamer Server: /odv join und /odv leave, Spielbefehle nur für Meetup-Mitglieder
+                pc.setExecutor(de.crafterteam.odv.util.Scope.guard(command));
                 pc.setTabCompleter(command);
             }
         }
@@ -116,11 +119,13 @@ public class OdvPlugin extends JavaPlugin {
             }
         }
         for (Listener l : new Listener[]{spectators, new de.crafterteam.odv.feature.EnchantLimiter(this), punish, host, admin, new GameListener(this), combat, scenarios, features, antiXray, wand}) {
-            Bukkit.getPluginManager().registerEvents(l, this);
+            // gemeinsamer Server: jeder Handler gilt nur für Meetup-Mitglieder und -Welten
+            de.crafterteam.odv.util.Scope.register(this, l);
         }
+        de.crafterteam.odv.util.Scope.start(this);
         game.applyWorldSettings();
         game.refreshHolograms();
-        for (Player p : Bukkit.getOnlinePlayers()) game.onJoin(p);
+        for (Player p : de.crafterteam.odv.util.Scope.players()) game.onJoin(p);
         game.startTicker();
         if (settings.worldReset != Settings.WorldReset.OFF) {
             spawns.cleanupOldWorlds();
@@ -142,10 +147,10 @@ public class OdvPlugin extends JavaPlugin {
         if (holograms != null) holograms.removeAll();
         if (game != null) {
             game.shutdown();
-            if (!game.getState().isLobby()) for (Player p : Bukkit.getOnlinePlayers()) game.toLobby(p);
+            if (!game.getState().isLobby()) for (Player p : de.crafterteam.odv.util.Scope.players()) game.toLobby(p);
         }
         if (stats != null) stats.close();
-        for (Player p : Bukkit.getOnlinePlayers()) p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
+        for (Player p : de.crafterteam.odv.util.Scope.players()) p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
     }
 
     /** Erlaubt "generator: ODVMeetup" in bukkit.yml bzw. Multiverse. */

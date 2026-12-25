@@ -3,6 +3,7 @@ version: ${project.version}
 main: de.crafterteam.odv.OdvPlugin
 api-version: '26.3'
 author: Constantin
+softdepend: [Turnier]
 description: ODV & Meetup für Paper 26.3 – Varo-Spawns, Szenarien, altes PvP, MySQL, Anti-Xray, 10 neue Features
 commands:
   odv:

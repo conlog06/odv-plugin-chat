@@ -639,7 +639,7 @@ public class Punishments implements Listener, CommandExecutor, TabCompleter {
     }
 
     private void staff(String msg) {
-        for (Player p : Bukkit.getOnlinePlayers()) if (p.hasPermission("odv.staff")) Txt.send(p, msg);
+        for (Player p : de.crafterteam.odv.util.Scope.players()) if (p.hasPermission("odv.staff")) Txt.send(p, msg);
         plugin.getLogger().info(Txt.ascii(msg.replaceAll("§.", "")));
     }
 
@@ -691,7 +691,7 @@ public class Punishments implements Listener, CommandExecutor, TabCompleter {
             if (c.equals("unban")) {
                 for (Ban b : bans.values()) if (b.name().toLowerCase(Locale.ROOT).startsWith(a[0].toLowerCase(Locale.ROOT))) out.add(b.name());
             } else {
-                for (Player p : Bukkit.getOnlinePlayers()) if (p.getName().toLowerCase(Locale.ROOT).startsWith(a[0].toLowerCase(Locale.ROOT))) out.add(p.getName());
+                for (Player p : de.crafterteam.odv.util.Scope.players()) if (p.getName().toLowerCase(Locale.ROOT).startsWith(a[0].toLowerCase(Locale.ROOT))) out.add(p.getName());
             }
         } else if (a.length == 2 && c.equals("ban")) {
             for (Integer k : s().banIds.keySet()) out.add(String.valueOf(k));

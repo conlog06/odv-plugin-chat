@@ -377,7 +377,7 @@ public class HostCommands implements CommandExecutor, TabCompleter, Listener {
         } else {
             text = String.join(" ", a);
         }
-        for (Player o : Bukkit.getOnlinePlayers()) Txt.title(o, "§6§lAnkündigung", "§f" + text);
+        for (Player o : de.crafterteam.odv.util.Scope.players()) Txt.title(o, "§6§lAnkündigung", "§f" + text);
         g().broadcast("§6§lAnkündigung: §f" + text);
         if (plugin.discord().enabled()) plugin.discord().announce(text, sender);
     }
@@ -420,7 +420,7 @@ public class HostCommands implements CommandExecutor, TabCompleter, Listener {
         if (reports.size() > 100) reports.remove(0);
         tell(p, "§aDanke! Dein Report gegen §f" + t.getName() + " §awurde ans Team geschickt.");
         int online = 0;
-        for (Player o : Bukkit.getOnlinePlayers()) {
+        for (Player o : de.crafterteam.odv.util.Scope.players()) {
             if (!o.hasPermission("odv.staff") || reportLogout.contains(o.getUniqueId())) continue;
             online++;
             o.sendMessage(Txt.c(s().prefix + "§c§lREPORT #" + r.id() + " §f" + t.getName() + " §7– " + reason + " §8(von " + p.getName() + ") ")
@@ -467,7 +467,7 @@ public class HostCommands implements CommandExecutor, TabCompleter, Listener {
     }
 
     private void staff(String msg) {
-        for (Player p : Bukkit.getOnlinePlayers()) if (p.hasPermission("odv.staff")) Txt.send(p, s().prefix + msg);
+        for (Player p : de.crafterteam.odv.util.Scope.players()) if (p.hasPermission("odv.staff")) Txt.send(p, s().prefix + msg);
         plugin.getLogger().info(Txt.ascii(msg.replaceAll("§.", "")));
     }
 
@@ -536,7 +536,7 @@ public class HostCommands implements CommandExecutor, TabCompleter, Listener {
         String last = a.length == 0 ? "" : a[a.length - 1].toLowerCase(Locale.ROOT);
         switch (c) {
             case "freeze", "revive", "remove", "setkit", "latejoin", "teamchange", "report" -> {
-                if (a.length == 1) for (Player p : Bukkit.getOnlinePlayers()) out.add(p.getName());
+                if (a.length == 1) for (Player p : de.crafterteam.odv.util.Scope.players()) out.add(p.getName());
                 else if (a.length == 2 && (c.equals("latejoin") || c.equals("teamchange"))) {
                     for (int i = 1; i <= s().teamCount; i++) out.add(String.valueOf(i));
                 }

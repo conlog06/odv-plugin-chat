@@ -145,7 +145,7 @@ public class SpawnManager {
             w.setSpawnLocation(lobby);
             plugin.game().applyWorldSettings();
             plugin.game().refreshHolograms();
-            if (plugin.game().getState().isLobby()) for (Player o : Bukkit.getOnlinePlayers()) plugin.game().toLobby(o);
+            if (plugin.game().getState().isLobby()) for (Player o : de.crafterteam.odv.util.Scope.players()) plugin.game().toLobby(o);
             msg(actor, "§a✔ Arena fertig! §7Spawn mit Netherportal bei §f" + center.getBlockX() + " / " + center.getBlockZ()
                     + "§7, Lobby schwebt darüber.");
             Runnable rest = () -> {
@@ -187,7 +187,7 @@ public class SpawnManager {
         boolean lobbyInWorld = arena().getLobby() != null && old.equals(arena().getLobby().getWorld());
         arena().forgetWorld(old);
         Location hold = Bukkit.getWorlds().get(0).getSpawnLocation();
-        for (Player p : Bukkit.getOnlinePlayers()) {
+        for (Player p : de.crafterteam.odv.util.Scope.players()) {
             Txt.title(p, "§b§lNeue Welt", "§7wird für die nächste Runde erstellt …");
             if (p.getWorld().equals(old)) {
                 plugin.game().resetPlayer(p, org.bukkit.GameMode.ADVENTURE);
