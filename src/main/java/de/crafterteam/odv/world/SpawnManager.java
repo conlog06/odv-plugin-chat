@@ -121,6 +121,7 @@ public class SpawnManager {
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             Location found = null;
             try {
+                ENSURED.clear();
                 found = findCenterSpot(w);
             } catch (Throwable t) {
                 plugin.getLogger().log(java.util.logging.Level.WARNING, "Spawn-Suche fehlgeschlagen", t);
@@ -408,6 +409,7 @@ public class SpawnManager {
         Runnable build = () -> Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             List<Location> found = null;
             try {
+                ENSURED.clear();
                 found = s().spawnStyle == Settings.SpawnStyle.SCATTER
                         ? scatter(world, center, count)
                         : ring(world, center, count, s().spawnRadius > 0 ? s().spawnRadius : autoRadius(count));
@@ -554,8 +556,20 @@ public class SpawnManager {
      * erzeugte Chunk den Hauptthread angehalten (bis die Spieler mit Zeitüberschreitung rausflogen).
      */
     private static void ensure(World w, int x, int z) {
+        ensureArea(w, x, z, 0);
+    }
+
+    /** Schon im Hintergrund geladene Chunks (Welt + Chunk) – jeder wird nur einmal angefordert. */
+    private static final java.util.Set<String> ENSURED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** Lädt alle Chunks im Umkreis gleichzeitig im Hintergrund (nur im Nebenthread nötig). */
+    private static void ensureArea(World w, int x, int z, int radius) {
         if (Bukkit.isPrimaryThread()) return;
-        w.getChunkAtAsync(x >> 4, z >> 4, true).join();
+        List<java.util.concurrent.CompletableFuture<?>> waiting = new ArrayList<>();
+        for (int cx = (x - radius) >> 4; cx <= (x + radius) >> 4; cx++)
+            for (int cz = (z - radius) >> 4; cz <= (z + radius) >> 4; cz++)
+                if (ENSURED.add(w.getName() + ":" + cx + ":" + cz)) waiting.add(w.getChunkAtAsync(cx, cz, true));
+        if (!waiting.isEmpty()) java.util.concurrent.CompletableFuture.allOf(waiting.toArray(new java.util.concurrent.CompletableFuture[0])).join();
     }
 
     private static boolean plainsBiome(Biome b) {
@@ -577,6 +591,7 @@ public class SpawnManager {
      * 7×7-Umgebung höchstens 1 Block Höhenunterschied, kein Wasser, keine Bäume, keine Baumkrone darüber.
      */
     public static Location goodSpot(World w, int x, int z, boolean plainsOnly, boolean naturalOnly) {
+        ensureArea(w, x, z, 3);
         int y = ground(w, x, z);
         int sea = w.getSeaLevel();
         if (y < sea - 1 || y > w.getMaxHeight() - 10) return null;
@@ -609,6 +624,7 @@ public class SpawnManager {
      * Prüft ein 9×9-Raster im Abstand von 4 Blöcken (32×32 Fläche).
      */
     public static double flatness(World w, int x, int z) {
+        ensureArea(w, x, z, 15);
         int sea = w.getSeaLevel();
         int min = Integer.MAX_VALUE, max = Integer.MIN_VALUE;
         double sum = 0, sq = 0, penalty = 0;

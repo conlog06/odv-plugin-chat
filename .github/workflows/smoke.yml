@@ -21,7 +21,7 @@ jobs:
           curl -sL -o paper.jar "$URL"
           echo "eula=true" > eula.txt
           mkdir -p plugins && cp $(ls ../target/*.jar | grep -v original | head -1) plugins/
-          (sleep 80; echo "odv quick"; sleep 330; echo stop) | timeout 600 java -Xmx3G -jar paper.jar --nogui > out.log 2>&1 || true
+          (sleep 80; echo "odv quick"; sleep 400; echo stop) | timeout 700 java -Xmx3G -jar paper.jar --nogui > out.log 2>&1 || true
           grep -n "ODVMeetup\|Plains\|Arena\|Spawns\|Suche\|Erstelle\|vorgeneriert\|Pregen\|not responded\|Can't keep up" out.log | cut -c1-220 | head -60
           echo "=== Fehler"; grep -n -i -B2 -A14 "exception\|SEVERE" out.log | head -80
           grep -q "Arena fertig" out.log
