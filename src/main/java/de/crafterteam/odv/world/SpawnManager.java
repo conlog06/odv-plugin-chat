@@ -116,8 +116,25 @@ public class SpawnManager {
         w.setStorm(false);
         w.setDifficulty(Difficulty.NORMAL);
 
-        msg(actor, "§7Suche eine große Plains-Fläche für den Spawn...");
-        Location spot = findCenterSpot(w);
+        msg(actor, "§7Suche eine große Plains-Fläche für den Spawn... §8(läuft im Hintergrund, der Server bleibt spielbar)");
+        busy = true;
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            Location found = null;
+            try {
+                found = findCenterSpot(w);
+            } catch (Throwable t) {
+                plugin.getLogger().log(java.util.logging.Level.WARNING, "Spawn-Suche fehlgeschlagen", t);
+            }
+            Location spot = found;
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                busy = false;
+                if (spot == null) msg(actor, "§cDie Spawn-Suche ist fehlgeschlagen – Details in der Konsole.");
+                else buildArena(actor, done, w, spot);
+            });
+        });
+    }
+
+    private void buildArena(CommandSender actor, Runnable done, World w, Location spot) {
         Location center = spot.clone();
         int lobbyY = Math.min(w.getMaxHeight() - 20, Math.max(center.getBlockY() + 45, 140));
         Location lobby = new Location(w, center.getBlockX() + 0.5, lobbyY + 1, center.getBlockZ() + 0.5, 180f, 0f);
@@ -356,10 +373,7 @@ public class SpawnManager {
         }
         Schematic schematic = schem;
         busy = true;
-        Runnable build = () -> {
-            List<Location> points = s().spawnStyle == Settings.SpawnStyle.SCATTER
-                    ? scatter(world, center, count)
-                    : ring(world, center, count, s().spawnRadius > 0 ? s().spawnRadius : autoRadius(count));
+        java.util.function.Consumer<List<Location>> place = points -> {
             List<Location> stands = new ArrayList<>();
             List<PasteQueue.Change> changes = new ArrayList<>();
             BlockData slab;
@@ -390,6 +404,27 @@ public class SpawnManager {
                 if (done != null) done.run();
             });
         };
+        // die Platzsuche erzeugt neue Chunks – im Nebenthread, damit der Server nicht stehen bleibt
+        Runnable build = () -> Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            List<Location> found = null;
+            try {
+                found = s().spawnStyle == Settings.SpawnStyle.SCATTER
+                        ? scatter(world, center, count)
+                        : ring(world, center, count, s().spawnRadius > 0 ? s().spawnRadius : autoRadius(count));
+            } catch (Throwable t) {
+                plugin.getLogger().log(java.util.logging.Level.WARNING, "Spawn-Generierung fehlgeschlagen", t);
+            }
+            List<Location> points = found;
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (points != null) {
+                    place.accept(points);
+                    return;
+                }
+                busy = false;
+                msg(feedback, "§cDie Spawn-Generierung ist fehlgeschlagen – Details in der Konsole.");
+                if (done != null) done.run();
+            });
+        });
         if (!undo.isEmpty()) PasteQueue.undo(plugin, undo, s().blocksPerTick, build);
         else build.run();
         return true;
@@ -509,7 +544,18 @@ public class SpawnManager {
     // ============================================================ Boden-Prüfung
 
     public static int ground(World w, int x, int z) {
+        ensure(w, x, z);
         return w.getHighestBlockYAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES);
+    }
+
+    /**
+     * Die Platzsuche läuft in einem Nebenthread: dort wird der Chunk erst im Hintergrund erzeugt und geladen,
+     * bevor ihn jemand liest. So bleibt der Server während des Setups spielbar – früher hat jeder noch nicht
+     * erzeugte Chunk den Hauptthread angehalten (bis die Spieler mit Zeitüberschreitung rausflogen).
+     */
+    private static void ensure(World w, int x, int z) {
+        if (Bukkit.isPrimaryThread()) return;
+        w.getChunkAtAsync(x >> 4, z >> 4, true).join();
     }
 
     private static boolean plainsBiome(Biome b) {
