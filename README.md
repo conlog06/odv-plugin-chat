@@ -14,6 +14,9 @@ Server, sondern nur noch seine **Mitglieder** und seine Arena-Welten:
 
 Auf einem eigenen Meetup-Server ändert sich nichts.
 
+**3.7.2:** Das Schnellsetup und die Spawn-Generierung laufen im Hintergrund. Der Server bleibt dabei spielbar, statt
+während der Platzsuche stehen zu bleiben; das Setup dauert dafür etwas länger (ein paar Minuten).
+
 ## ⬇️ Download
 **[ODVMeetup-3.6.0.jar (Paper 26.3)](https://github.com/conlog06/odv-plugin-chat/releases/latest/download/ODVMeetup-3.6.0.jar)**
 · alle Versionen unter [Releases](https://github.com/conlog06/odv-plugin-chat/releases)
