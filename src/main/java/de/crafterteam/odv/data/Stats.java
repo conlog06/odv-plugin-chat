@@ -105,7 +105,7 @@ public class Stats {
         Settings s = plugin.settings();
         if (mysql) {
             String url = "jdbc:mysql://" + s.dbHost + ":" + s.dbPort + "/" + s.dbName
-                    + "?useSSL=" + s.dbSsl + "&autoReconnect=true&characterEncoding=utf8&allowPublicKeyRetrieval=true";
+                    + "?useSSL=" + s.dbSsl + "&autoReconnect=true&characterEncoding=utf8&allowPublicKeyRetrieval=true&connectTimeout=5000";
             connection = DriverManager.getConnection(url, s.dbUser, s.dbPassword);
         } else {
             plugin.getDataFolder().mkdirs();
@@ -114,7 +114,13 @@ public class Stats {
     }
 
     private Connection conn() throws SQLException {
-        if (connection == null || connection.isClosed() || !connection.isValid(2)) connect();
+        if (connection == null || connection.isClosed() || !connection.isValid(2)) {
+            if (connection != null) try {
+                connection.close();   // kaputte Verbindung freigeben, sonst sammeln sie sich an
+            } catch (SQLException ignored) {
+            }
+            connect();
+        }
         return connection;
     }
 
